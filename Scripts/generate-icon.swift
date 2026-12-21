@@ -3,7 +3,7 @@
 import AppKit
 import Foundation
 
-let outputURL = URL(fileURLWithPath: CommandLine.arguments.dropFirst().first ?? "Assets/pppIcon.png")
+let outputURL = URL(fileURLWithPath: CommandLine.arguments.dropFirst().first ?? "Assets/FukidashiIcon.png")
 let size = 1024
 
 func color(_ red: CGFloat, _ green: CGFloat, _ blue: CGFloat, alpha: CGFloat = 1) -> NSColor {
@@ -42,7 +42,7 @@ color(0.36, 0.33, 0.85).setFill()
 tile.fill()
 
 // A single solid speech bubble: rounded body plus a small tail at the bottom left.
-// Keep in sync with Sources/ppp/StatusBarIcon.swift (menu bar icon).
+// Keep in sync with Sources/Fukidashi/StatusBarIcon.swift (menu bar icon).
 let bubble = NSBezierPath(
     roundedRect: NSRect(x: 262, y: 362, width: 500, height: 340),
     xRadius: 120,

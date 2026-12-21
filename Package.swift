@@ -2,12 +2,12 @@
 import PackageDescription
 
 let package = Package(
-    name: "ppp",
+    name: "Fukidashi",
     platforms: [.macOS(.v13)],
     targets: [
         .executableTarget(
-            name: "ppp",
-            path: "Sources/ppp"
+            name: "Fukidashi",
+            path: "Sources/Fukidashi"
         )
     ]
 )

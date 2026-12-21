@@ -264,7 +264,7 @@ final class AccessibilityTextMonitor {
             return
         }
 
-        // Clicking or dragging ppp's own popup can focus its selectable text.
+        // Clicking or dragging Fukidashi's own popup can focus its selectable text.
         // That is not a change to the user's selection in the observed app, so
         // it must neither clear nor replace the current review.
         var focusedPID: pid_t = 0

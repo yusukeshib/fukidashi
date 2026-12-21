@@ -81,8 +81,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func setupStatusItem() {
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         if let button = statusItem.button {
-            button.image = StatusBarIcon.make(accessibilityDescription: "ppp")
-            button.toolTip = "ppp"
+            button.image = StatusBarIcon.make(accessibilityDescription: "Fukidashi")
+            button.toolTip = "Fukidashi"
         }
 
         rebuildStatusMenu()

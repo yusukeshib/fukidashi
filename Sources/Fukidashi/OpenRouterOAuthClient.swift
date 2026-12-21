@@ -20,7 +20,7 @@ enum OpenRouterOAuthClient {
                 URLQueryItem(name: "callback_url", value: "http://localhost:\(port)/callback"),
                 URLQueryItem(name: "code_challenge", value: challenge),
                 URLQueryItem(name: "code_challenge_method", value: "S256"),
-                URLQueryItem(name: "key_label", value: "ppp")
+                URLQueryItem(name: "key_label", value: "Fukidashi")
             ]
             guard let url = components.url else { throw OAuthError.invalidAuthorizationURL }
             return url

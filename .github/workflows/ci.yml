@@ -23,16 +23,16 @@ jobs:
           make bundle
           SIGN_IDENTITY=-
           BUNDLE_IDENTIFIER=dev.yusukeshib.ppp
-          BUNDLE_NAME=ppp
+          BUNDLE_NAME=Fukidashi
 
       - name: Verify bundle
         run: |
-          test -x ppp.app/Contents/MacOS/ppp
-          plutil -lint ppp.app/Contents/Info.plist
-          codesign --verify --verbose ppp.app
+          test -x Fukidashi.app/Contents/MacOS/Fukidashi
+          plutil -lint Fukidashi.app/Contents/Info.plist
+          codesign --verify --verbose Fukidashi.app
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ppp.app
-          path: ppp.app
+          name: Fukidashi.app
+          path: Fukidashi.app
