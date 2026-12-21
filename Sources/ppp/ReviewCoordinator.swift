@@ -14,11 +14,18 @@ final class ReviewCoordinator {
         let anchor: CGRect?
         let result: ReviewResult
         let heading: String
+        /// Where the user last dragged this result's popup, if anywhere.
+        var userPlacedTopLeft: NSPoint?
 
         func matches(_ capture: CapturedText) -> Bool {
             text == capture.text && applicationName == capture.applicationName
         }
     }
+
+    /// Completed reviews that reselecting the same text reopens, newest last.
+    /// Several are kept because drag-selecting passes through intermediate
+    /// selections that must not evict the one the user is returning to.
+    private static let restorableReviewLimit = 20
 
     private let settings: AppSettings
     private let panel: SuggestionPanel
@@ -31,7 +38,7 @@ final class ReviewCoordinator {
     private var activeCapture: CapturedText?
     private var selectionIsActive = false
     private var presentation = Presentation.hidden
-    private var restorableReview: RestorableReview?
+    private var restorableReviews: [RestorableReview] = []
     private var lastRequestKey: String?
     private var cache: [String: ReviewResult] = [:]
     private var cacheOrder: [String] = []
@@ -74,16 +81,23 @@ final class ReviewCoordinator {
             .map { "\(Int($0.minX)),\(Int($0.minY))" } ?? ""
         let signature = [capture.applicationName ?? "", anchor, text].joined(separator: "\u{1F}")
 
-        if !selectionIsActive,
-           let restorableReview,
-           restorableReview.matches(normalizedCapture) {
+        selectionIsActive = true
+        guard signature != lastCaptureSignature else { return }
+        lastCaptureSignature = signature
+
+        if let restorableReview = restorableReviews.last(where: { $0.matches(normalizedCapture) }) {
+            // The same selection only moved (for example by scrolling) while its
+            // result is open: keep the popup, which may be mid-review.
+            if presentation == .expanded, let activeCapture,
+               restorableReview.matches(activeCapture) {
+                self.activeCapture = normalizedCapture
+                return
+            }
             revision &+= 1
             reviewTask?.cancel()
             reviewTask = nil
             lastRequestKey = nil
-            lastCaptureSignature = signature
             activeCapture = normalizedCapture
-            selectionIsActive = true
             presentation = .expanded
             triggerPanel.orderOut(nil)
             panel.setPromptProfiles(
@@ -93,20 +107,17 @@ final class ReviewCoordinator {
             panel.show(
                 result: restorableReview.result,
                 near: restorableReview.anchor ?? capture.caretBounds,
-                heading: restorableReview.heading
+                heading: restorableReview.heading,
+                placedAt: restorableReview.userPlacedTopLeft
             )
             return
         }
-
-        selectionIsActive = true
-        guard signature != lastCaptureSignature else { return }
-        lastCaptureSignature = signature
-        restorableReview = nil
 
         revision &+= 1
         reviewTask?.cancel()
         reviewTask = nil
         lastRequestKey = nil
+        rememberUserPlacement()
         activeCapture = normalizedCapture
         presentation = .minimized
         panel.orderOut(nil)
@@ -114,11 +125,12 @@ final class ReviewCoordinator {
             near: capture.caretBounds,
             profiles: settings.promptProfiles,
             selectedPromptID: settings.selectedPromptID,
-            reservedPlacementHeight: SuggestionPanel.placementFootprint.height
+            reservedPlacementHeight: panel.placementFootprint.height
         )
     }
 
     func selectionCleared() {
+        rememberUserPlacement()
         revision &+= 1
         reviewTask?.cancel()
         reviewTask = nil
@@ -144,7 +156,7 @@ final class ReviewCoordinator {
         lastCaptureSignature = nil
         activeCapture = nil
         selectionIsActive = false
-        restorableReview = nil
+        restorableReviews.removeAll()
         lastRequestKey = nil
         presentation = .hidden
         triggerPanel.orderOut(nil)
@@ -159,7 +171,7 @@ final class ReviewCoordinator {
 
     private func reviewPendingSelection() {
         guard let capture = activeCapture else { return }
-        restorableReview = nil
+        forgetRestorableReview(for: capture)
         triggerPanel.orderOut(nil)
         presentation = .expanded
 
@@ -240,13 +252,13 @@ final class ReviewCoordinator {
 
         if let cached = cache[requestKey] {
             if cached.shouldDisplay {
-                restorableReview = RestorableReview(
+                rememberRestorableReview(RestorableReview(
                     text: text,
                     applicationName: capture.applicationName,
                     anchor: capture.caretBounds,
                     result: cached,
                     heading: heading
-                )
+                ))
                 panel.show(result: cached, near: capture.caretBounds, heading: heading)
             } else {
                 minimize()
@@ -295,13 +307,13 @@ final class ReviewCoordinator {
                         minimize()
                         return
                     }
-                    restorableReview = RestorableReview(
+                    rememberRestorableReview(RestorableReview(
                         text: text,
                         applicationName: capture.applicationName,
                         anchor: capture.caretBounds,
                         result: result,
                         heading: heading
-                    )
+                    ))
                     panel.show(
                         result: result,
                         near: capture.caretBounds,
@@ -337,14 +349,14 @@ final class ReviewCoordinator {
         reviewTask?.cancel()
         reviewTask = nil
         lastRequestKey = nil
-        restorableReview = nil
+        forgetRestorableReview(for: capture)
         presentation = .minimized
         panel.orderOut(nil)
         triggerPanel.show(
             near: capture.caretBounds,
             profiles: settings.promptProfiles,
             selectedPromptID: settings.selectedPromptID,
-            reservedPlacementHeight: SuggestionPanel.placementFootprint.height
+            reservedPlacementHeight: panel.placementFootprint.height
         )
     }
 
@@ -362,6 +374,30 @@ final class ReviewCoordinator {
         let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return "" }
         return String(trimmed.suffix(4_000))
+    }
+
+    private func rememberRestorableReview(_ review: RestorableReview) {
+        restorableReviews.removeAll { $0.text == review.text && $0.applicationName == review.applicationName }
+        restorableReviews.append(review)
+        if restorableReviews.count > Self.restorableReviewLimit {
+            restorableReviews.removeFirst(restorableReviews.count - Self.restorableReviewLimit)
+        }
+    }
+
+    /// Saves where the user dragged the open result so reselecting the same text
+    /// reopens it there. Call before changing `activeCapture` or hiding the
+    /// panel, which clears the position.
+    private func rememberUserPlacement() {
+        guard panel.isVisible,
+              let topLeft = panel.userPlacedTopLeft,
+              let activeCapture,
+              let index = restorableReviews.lastIndex(where: { $0.matches(activeCapture) })
+        else { return }
+        restorableReviews[index].userPlacedTopLeft = topLeft
+    }
+
+    private func forgetRestorableReview(for capture: CapturedText) {
+        restorableReviews.removeAll { $0.matches(capture) }
     }
 
     private func store(_ result: ReviewResult, for key: String) {

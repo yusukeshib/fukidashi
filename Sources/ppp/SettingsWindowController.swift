@@ -32,6 +32,9 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate, NSTe
     private var drafts: [AIProvider: ProviderDraft] = [:]
     private var savedDrafts: [AIProvider: ProviderDraft] = [:]
     private var openRouterSignInTask: Task<Void, Never>?
+    private let fontDesignPopUp = NSPopUpButton(frame: .zero, pullsDown: false)
+    private let textSizePopUp = NSPopUpButton(frame: .zero, pullsDown: false)
+    private let lineSpacingPopUp = NSPopUpButton(frame: .zero, pullsDown: false)
 
     init(settings: AppSettings) {
         self.settings = settings
@@ -55,6 +58,7 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate, NSTe
 
         buildUI(in: window)
         loadValues()
+        loadAppearanceValues()
     }
 
     required init?(coder: NSCoder) {
@@ -63,6 +67,7 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate, NSTe
 
     func present() {
         loadValues()
+        loadAppearanceValues()
         promptSettings.loadValues()
         NSApp.activate(ignoringOtherApps: true)
         window?.makeKeyAndOrderFront(nil)
@@ -87,6 +92,11 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate, NSTe
         promptsItem.label = L10n.string("Prompts")
         promptsItem.view = promptSettings.view
         tabView.addTabViewItem(promptsItem)
+
+        let appearanceItem = NSTabViewItem(identifier: "appearance")
+        appearanceItem.label = L10n.string("Appearance")
+        appearanceItem.view = makeAppearanceView()
+        tabView.addTabViewItem(appearanceItem)
 
         let systemPromptItem = NSTabViewItem(identifier: "systemPrompt")
         systemPromptItem.label = L10n.string("System Prompt")
@@ -176,6 +186,75 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate, NSTe
         ])
 
         return content
+    }
+
+    private func makeAppearanceView() -> NSView {
+        let content = NSView()
+
+        let subtitle = NSTextField(
+            wrappingLabelWithString: L10n.string(
+                "Text style of the result popup. Changes apply to the next result."
+            )
+        )
+        subtitle.textColor = .secondaryLabelColor
+
+        fontDesignPopUp.addItems(withTitles: ResultFontDesign.allCases.map(\.displayName))
+        textSizePopUp.addItems(withTitles: ResultTextSize.allCases.map(\.displayName))
+        lineSpacingPopUp.addItems(withTitles: ResultLineSpacing.allCases.map(\.displayName))
+        for popUp in [fontDesignPopUp, textSizePopUp, lineSpacingPopUp] {
+            popUp.target = self
+            popUp.action = #selector(appearanceChanged)
+        }
+
+        let grid = NSGridView(views: [
+            [label("Font"), fontDesignPopUp],
+            [label("Text size"), textSizePopUp],
+            [label("Line height"), lineSpacingPopUp]
+        ])
+        grid.rowSpacing = 10
+        grid.columnSpacing = 12
+        grid.rowAlignment = .firstBaseline
+        grid.column(at: 0).xPlacement = .trailing
+
+        let stack = NSStackView(views: [subtitle, grid])
+        stack.orientation = .vertical
+        stack.alignment = .leading
+        stack.spacing = 14
+        stack.translatesAutoresizingMaskIntoConstraints = false
+        content.addSubview(stack)
+
+        NSLayoutConstraint.activate([
+            stack.leadingAnchor.constraint(equalTo: content.leadingAnchor, constant: 16),
+            stack.trailingAnchor.constraint(equalTo: content.trailingAnchor, constant: -16),
+            stack.topAnchor.constraint(equalTo: content.topAnchor, constant: 16),
+            stack.bottomAnchor.constraint(lessThanOrEqualTo: content.bottomAnchor, constant: -16),
+            subtitle.widthAnchor.constraint(equalTo: stack.widthAnchor)
+        ])
+
+        return content
+    }
+
+    private func loadAppearanceValues() {
+        let style = settings.resultTextStyle
+        fontDesignPopUp.selectItem(at: ResultFontDesign.allCases.firstIndex(of: style.fontDesign) ?? 0)
+        textSizePopUp.selectItem(at: ResultTextSize.allCases.firstIndex(of: style.textSize) ?? 0)
+        lineSpacingPopUp.selectItem(at: ResultLineSpacing.allCases.firstIndex(of: style.lineSpacing) ?? 0)
+    }
+
+    /// Appearance has no draft state: each choice is saved at once, and the
+    /// popup reads it the next time it renders.
+    @objc private func appearanceChanged() {
+        var style = settings.resultTextStyle
+        if ResultFontDesign.allCases.indices.contains(fontDesignPopUp.indexOfSelectedItem) {
+            style.fontDesign = ResultFontDesign.allCases[fontDesignPopUp.indexOfSelectedItem]
+        }
+        if ResultTextSize.allCases.indices.contains(textSizePopUp.indexOfSelectedItem) {
+            style.textSize = ResultTextSize.allCases[textSizePopUp.indexOfSelectedItem]
+        }
+        if ResultLineSpacing.allCases.indices.contains(lineSpacingPopUp.indexOfSelectedItem) {
+            style.lineSpacing = ResultLineSpacing.allCases[lineSpacingPopUp.indexOfSelectedItem]
+        }
+        settings.resultTextStyle = style
     }
 
     private func makeSystemPromptView() -> NSView {

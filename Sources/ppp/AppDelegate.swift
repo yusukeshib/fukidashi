@@ -11,7 +11,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let settings = AppSettings.shared
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        let suggestionPanel = SuggestionPanel()
+        let suggestionPanel = SuggestionPanel(settings: settings)
         let triggerPanel = SelectionTriggerPanel()
         coordinator = ReviewCoordinator(
             settings: settings,

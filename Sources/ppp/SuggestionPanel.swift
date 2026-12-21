@@ -15,23 +15,34 @@ final class SuggestionPanel: NSPanel {
     private let progressIndicator = NSProgressIndicator()
     private let progressLabel = NSTextField(labelWithString: L10n.string("Reviewing selection…"))
     private let progressRow = NSStackView()
-    private let copyButton = ActionControl(
-        title: L10n.string("Copy result"),
-        systemSymbol: "doc.on.doc"
-    )
     private let bodyScrollView = NSScrollView()
     private let bodyStack = FlippedStackView()
     private let stack = NSStackView()
     private var bodyHeightConstraint: NSLayoutConstraint!
-    private var currentSuggestion = ""
+    private var contentWidthConstraints: [NSLayoutConstraint] = []
+    private var textWidthConstraints: [NSLayoutConstraint] = []
+    private let settings: AppSettings
+
+    private static let horizontalInset: CGFloat = 14
+    /// Room kept free on the right of the text for the overlay scroller, which
+    /// would otherwise draw over the last characters of each line.
+    private static let scrollerGutter: CGFloat = 16
+    /// Vertical room the header, spacing and insets take outside the body.
+    private static let chromeHeight: CGFloat = 60
 
     /// Set for the duration of a review so every frame of a growing response is
     /// placed on the same side of the caret.
     private var reservedPlacementHeight: CGFloat?
 
-    static let placementFootprint = NSSize(width: 380, height: 460)
+    /// Top-left corner the user dragged the panel to. Later frames keep the top
+    /// edge there instead of snapping back to the caret; nil means caret-anchored.
+    private(set) var userPlacedTopLeft: NSPoint?
+    private var isPlacingProgrammatically = false
 
-    init() {
+    var placementFootprint: NSSize { settings.resultTextStyle.textSize.panelFootprint }
+
+    init(settings: AppSettings) {
+        self.settings = settings
         super.init(
             contentRect: NSRect(x: 0, y: 0, width: 380, height: 120),
             styleMask: [.borderless, .nonactivatingPanel],
@@ -47,6 +58,15 @@ final class SuggestionPanel: NSPanel {
         hidesOnDeactivate = false
         becomesKeyOnlyIfNeeded = true
         ignoresMouseEvents = false
+        // Dragging any non-text area moves the panel; the labels keep drags
+        // for text selection.
+        isMovableByWindowBackground = true
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(panelDidMove),
+            name: NSWindow.didMoveNotification,
+            object: self
+        )
 
         let effect = NSVisualEffectView()
         effect.material = .popover
@@ -79,21 +99,13 @@ final class SuggestionPanel: NSPanel {
         progressRow.addArrangedSubview(progressLabel)
         progressRow.isHidden = true
 
-        feedbackLabel.font = .systemFont(ofSize: 13)
-        feedbackLabel.textColor = .labelColor
-        feedbackLabel.allowsEditingTextAttributes = true
-        feedbackLabel.maximumNumberOfLines = 0
-        feedbackLabel.lineBreakMode = .byWordWrapping
-
-        suggestionLabel.font = .systemFont(ofSize: 13, weight: .medium)
-        suggestionLabel.textColor = .labelColor
-        suggestionLabel.maximumNumberOfLines = 0
-        suggestionLabel.lineBreakMode = .byWordWrapping
-
-        copyButton.onClick = { [weak self] in
-            self?.copySuggestion()
+        for label in [feedbackLabel, suggestionLabel] {
+            label.textColor = .labelColor
+            label.allowsEditingTextAttributes = true
+            label.isSelectable = true
+            label.maximumNumberOfLines = 0
+            label.lineBreakMode = .byWordWrapping
         }
-        copyButton.toolTip = L10n.string("Copy the result")
 
         let headerRow = NSStackView(views: [headingLabel, promptPopUp])
         headerRow.orientation = .horizontal
@@ -106,7 +118,6 @@ final class SuggestionPanel: NSPanel {
         bodyStack.addArrangedSubview(progressRow)
         bodyStack.addArrangedSubview(feedbackLabel)
         bodyStack.addArrangedSubview(suggestionLabel)
-        bodyStack.addArrangedSubview(copyButton)
         bodyStack.frame = NSRect(x: 0, y: 0, width: 352, height: 18)
 
         bodyScrollView.borderType = .noBorder
@@ -129,18 +140,19 @@ final class SuggestionPanel: NSPanel {
         bodyHeightConstraint = bodyScrollView.heightAnchor.constraint(equalToConstant: 18)
         bodyHeightConstraint.isActive = true
 
-        NSLayoutConstraint.activate([
-            stack.leadingAnchor.constraint(equalTo: effect.leadingAnchor, constant: 14),
-            stack.trailingAnchor.constraint(equalTo: effect.trailingAnchor, constant: -14),
+        contentWidthConstraints = [headerRow, bodyScrollView]
+            .map { $0.widthAnchor.constraint(equalToConstant: 352) }
+        textWidthConstraints = [feedbackLabel, suggestionLabel]
+            .map { $0.widthAnchor.constraint(equalToConstant: 352 - Self.scrollerGutter) }
+
+        NSLayoutConstraint.activate(contentWidthConstraints + textWidthConstraints + [
+            stack.leadingAnchor.constraint(equalTo: effect.leadingAnchor, constant: Self.horizontalInset),
+            stack.trailingAnchor.constraint(equalTo: effect.trailingAnchor, constant: -Self.horizontalInset),
             stack.topAnchor.constraint(equalTo: effect.topAnchor, constant: 12),
             stack.bottomAnchor.constraint(equalTo: effect.bottomAnchor, constant: -12),
-            headerRow.widthAnchor.constraint(equalToConstant: 352),
             promptPopUp.widthAnchor.constraint(lessThanOrEqualToConstant: 180),
-            bodyScrollView.widthAnchor.constraint(equalToConstant: 352),
             progressIndicator.widthAnchor.constraint(equalToConstant: 14),
-            progressIndicator.heightAnchor.constraint(equalToConstant: 14),
-            feedbackLabel.widthAnchor.constraint(equalToConstant: 352),
-            suggestionLabel.widthAnchor.constraint(equalToConstant: 352)
+            progressIndicator.heightAnchor.constraint(equalToConstant: 14)
         ])
     }
 
@@ -154,8 +166,7 @@ final class SuggestionPanel: NSPanel {
     /// Draws a response that is still arriving.
     ///
     /// The scroll position is left alone so text streaming in below the fold
-    /// cannot yank the reader back to the top mid-sentence, and the rewrite stays
-    /// uncopyable until it is known to be complete.
+    /// cannot yank the reader back to the top mid-sentence.
     func showStreaming(
         _ partial: PartialReview,
         near accessibilityRect: CGRect?,
@@ -170,12 +181,7 @@ final class SuggestionPanel: NSPanel {
             progressRow.isHidden = true
         }
 
-        feedbackLabel.attributedStringValue = FeedbackMarkdown.render(feedback)
-        feedbackLabel.isHidden = feedback.isEmpty
-        suggestionLabel.stringValue = suggestion
-        suggestionLabel.isHidden = suggestion.isEmpty
-        copyButton.isHidden = true
-        currentSuggestion = ""
+        render(feedback: feedback, suggestion: suggestion)
         present(near: accessibilityRect, resetScroll: false)
     }
 
@@ -186,19 +192,20 @@ final class SuggestionPanel: NSPanel {
         near accessibilityRect: CGRect?,
         heading: String = "ppp",
         preservingScroll: Bool = false,
-        usesPromptPicker: Bool = true
+        usesPromptPicker: Bool = true,
+        placedAt topLeft: NSPoint? = nil
     ) {
+        if let topLeft {
+            userPlacedTopLeft = topLeft
+        }
         progressIndicator.stopAnimation(nil)
         progressRow.isHidden = true
         showHeader(heading, usesPromptPicker: usesPromptPicker)
         let feedback = result.feedback.trimmingCharacters(in: .whitespacesAndNewlines)
-        feedbackLabel.attributedStringValue = FeedbackMarkdown.render(feedback)
-        feedbackLabel.isHidden = feedback.isEmpty
-        currentSuggestion = result.suggestion
-        suggestionLabel.stringValue = result.suggestion
-        suggestionLabel.isHidden = !result.hasSuggestion
-        copyButton.setTitle(L10n.string("Copy result"))
-        copyButton.isHidden = !result.hasSuggestion
+        render(
+            feedback: feedback,
+            suggestion: result.hasSuggestion ? result.suggestion : ""
+        )
         present(near: accessibilityRect, resetScroll: !preservingScroll)
     }
 
@@ -206,23 +213,40 @@ final class SuggestionPanel: NSPanel {
         showHeader(heading, usesPromptPicker: true)
         feedbackLabel.isHidden = true
         suggestionLabel.isHidden = true
-        copyButton.isHidden = true
-        currentSuggestion = ""
         progressRow.isHidden = false
         progressIndicator.startAnimation(nil)
-        reservedPlacementHeight = Self.placementFootprint.height
+        reservedPlacementHeight = placementFootprint.height
         present(near: accessibilityRect)
     }
 
     override func orderOut(_ sender: Any?) {
         reservedPlacementHeight = nil
+        userPlacedTopLeft = nil
         super.orderOut(sender)
+    }
+
+    @objc private func panelDidMove(_ notification: Notification) {
+        if !isPlacingProgrammatically {
+            userPlacedTopLeft = NSPoint(x: frame.minX, y: frame.maxY)
+        }
     }
 
     private func showHeader(_ heading: String, usesPromptPicker: Bool) {
         headingLabel.stringValue = heading
         headingLabel.isHidden = usesPromptPicker
         promptPopUp.isHidden = !usesPromptPicker
+    }
+
+    private func render(feedback: String, suggestion: String) {
+        let style = settings.resultTextStyle
+        feedbackLabel.attributedStringValue = FeedbackMarkdown.render(feedback, style: style)
+        feedbackLabel.isHidden = feedback.isEmpty
+        suggestionLabel.attributedStringValue = FeedbackMarkdown.plainText(
+            suggestion,
+            style: style,
+            weight: .medium
+        )
+        suggestionLabel.isHidden = suggestion.isEmpty
     }
 
     @objc private func promptSelectionChanged() {
@@ -240,41 +264,44 @@ final class SuggestionPanel: NSPanel {
 
         // Preserve the origin before resizing, and never collapse the document
         // view just to measure it: doing so clamps an in-progress scroll to the top.
+        let footprint = placementFootprint
+        let contentWidth = footprint.width - Self.horizontalInset * 2
+        for constraint in contentWidthConstraints {
+            constraint.constant = contentWidth
+        }
+        for constraint in textWidthConstraints {
+            constraint.constant = contentWidth - Self.scrollerGutter
+        }
+
         let preservedScrollOrigin = resetScroll ? nil : bodyScrollView.contentView.bounds.origin
         bodyStack.layoutSubtreeIfNeeded()
         let bodyHeight = max(bodyStack.fittingSize.height, 18)
-        bodyStack.setFrameSize(NSSize(width: 352, height: bodyHeight))
-        bodyHeightConstraint.constant = min(bodyHeight, 400)
+        bodyStack.setFrameSize(NSSize(width: contentWidth, height: bodyHeight))
+        bodyHeightConstraint.constant = min(bodyHeight, footprint.height - Self.chromeHeight)
         bodyScrollView.contentView.scroll(to: preservedScrollOrigin ?? .zero)
         bodyScrollView.reflectScrolledClipView(bodyScrollView.contentView)
 
         contentView?.layoutSubtreeIfNeeded()
         let fittingHeight = stack.fittingSize.height + 24
         let panelSize = NSSize(
-            width: Self.placementFootprint.width,
-            height: min(max(fittingHeight, 72), Self.placementFootprint.height)
+            width: footprint.width,
+            height: min(max(fittingHeight, 72), footprint.height)
         )
-        setContentSize(panelSize)
-        setFrameOrigin(
-            PanelPositioning.origin(
+        let origin: NSPoint
+        if let topLeft = userPlacedTopLeft {
+            origin = NSPoint(x: topLeft.x, y: topLeft.y - panelSize.height)
+        } else {
+            origin = PanelPositioning.origin(
                 for: panelSize,
                 near: accessibilityRect,
                 gap: 8,
                 reservedHeight: reservedPlacementHeight
             )
-        )
-        orderFrontRegardless()
-    }
-
-    private func copySuggestion() {
-        guard !currentSuggestion.isEmpty else { return }
-        let pasteboard = NSPasteboard.general
-        pasteboard.clearContents()
-        pasteboard.setString(currentSuggestion, forType: .string)
-        copyButton.setTitle(L10n.string("Copied"))
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in
-            self?.copyButton.setTitle(L10n.string("Copy result"))
         }
+        isPlacingProgrammatically = true
+        setFrame(NSRect(origin: origin, size: panelSize), display: true)
+        isPlacingProgrammatically = false
+        orderFrontRegardless()
     }
 
 }

@@ -3,34 +3,31 @@ import Foundation
 
 @MainActor
 enum FeedbackMarkdown {
-    static func render(_ markdown: String) -> NSAttributedString {
+    static func render(_ markdown: String, style: ResultTextStyle) -> NSAttributedString {
         let source = normalizeListMarkers(in: markdown)
         guard let parsed = try? AttributedString(
             markdown: source,
             options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace)
         ) else {
-            return plainText(markdown)
+            return plainText(markdown, style: style)
         }
 
         let result = NSMutableAttributedString(
             attributedString: NSAttributedString(parsed)
         )
-        style(result)
+        apply(style, to: result)
         return result
     }
 
-    private static func style(_ result: NSMutableAttributedString) {
+    private static func apply(_ style: ResultTextStyle, to result: NSMutableAttributedString) {
         let fullRange = NSRange(location: 0, length: result.length)
         guard fullRange.length > 0 else { return }
 
-        let paragraphStyle = NSMutableParagraphStyle()
-        paragraphStyle.lineSpacing = 2
-        paragraphStyle.paragraphSpacing = 2
         result.addAttributes(
             [
-                .font: NSFont.systemFont(ofSize: 13),
+                .font: style.font(),
                 .foregroundColor: NSColor.labelColor,
-                .paragraphStyle: paragraphStyle
+                .paragraphStyle: style.paragraphStyle()
             ],
             range: fullRange
         )
@@ -44,15 +41,10 @@ enum FeedbackMarkdown {
             let isStrong = intent.contains(.stronglyEmphasized)
             let isCode = intent.contains(.code)
 
+            let weight: NSFont.Weight = isStrong ? .semibold : .regular
             var font = isCode
-                ? NSFont.monospacedSystemFont(
-                    ofSize: 12.5,
-                    weight: isStrong ? .semibold : .regular
-                )
-                : NSFont.systemFont(
-                    ofSize: 13,
-                    weight: isStrong ? .semibold : .regular
-                )
+                ? style.monospacedFont(weight: weight)
+                : style.font(weight: weight)
             if intent.contains(.emphasized) {
                 font = NSFontManager.shared.convert(font, toHaveTrait: .italicFontMask)
             }
@@ -71,16 +63,17 @@ enum FeedbackMarkdown {
         result.removeAttribute(.link, range: fullRange)
     }
 
-    private static func plainText(_ value: String) -> NSAttributedString {
-        let paragraphStyle = NSMutableParagraphStyle()
-        paragraphStyle.lineSpacing = 2
-        paragraphStyle.paragraphSpacing = 2
-        return NSAttributedString(
+    static func plainText(
+        _ value: String,
+        style: ResultTextStyle,
+        weight: NSFont.Weight = .regular
+    ) -> NSAttributedString {
+        NSAttributedString(
             string: value,
             attributes: [
-                .font: NSFont.systemFont(ofSize: 13),
+                .font: style.font(weight: weight),
                 .foregroundColor: NSColor.labelColor,
-                .paragraphStyle: paragraphStyle
+                .paragraphStyle: style.paragraphStyle()
             ]
         )
     }

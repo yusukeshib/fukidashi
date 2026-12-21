@@ -46,10 +46,7 @@
 "Grammar correction" = "文法修正";
 "Translate to Spanish" = "スペイン語に翻訳";
 
-"Copy result" = "結果をコピー";
 "Reviewing selection…" = "選択範囲を確認中…";
-"Copy the result" = "結果をコピー";
-"Copied" = "コピーしました";
 "Run" = "実行";
 "Run %@" = "%@を実行";
 
@@ -79,3 +76,17 @@
 "OpenRouter is connected. You can close this window." = "OpenRouterに接続しました。このウインドウを閉じてもかまいません。";
 "OpenRouter authorization was not completed. You can close this window." = "OpenRouterの認証は完了しませんでした。このウインドウを閉じてもかまいません。";
 "Invalid callback request." = "無効なコールバックリクエストです。";
+"Appearance" = "表示";
+"Text style of the result popup. Changes apply to the next result." = "結果ポップアップの文字の表示です。変更は次の結果から反映されます。";
+"Font" = "フォント";
+"Text size" = "文字サイズ";
+"Line height" = "行の高さ";
+"Sans-serif" = "ゴシック体";
+"Serif" = "明朝体";
+"Small" = "小";
+"Medium" = "中";
+"Large" = "大";
+"Extra Large" = "特大";
+"Compact" = "狭い";
+"Normal" = "標準";
+"Relaxed" = "広い";
