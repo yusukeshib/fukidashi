@@ -26,6 +26,9 @@ final class AppSettings {
         static let thinkingLevel = "thinkingLevel"
         static let promptProfiles = "promptProfiles"
         static let selectedPromptID = "selectedPromptID"
+        static let resultFontDesign = "resultFontDesign"
+        static let resultTextSize = "resultTextSize"
+        static let resultLineSpacing = "resultLineSpacing"
     }
 
     private let defaults: UserDefaults
@@ -128,6 +131,25 @@ final class AppSettings {
     }
 
     var prompt: String { selectedPrompt.prompt }
+
+    var resultTextStyle: ResultTextStyle {
+        get {
+            let fallback = ResultTextStyle()
+            return ResultTextStyle(
+                fontDesign: defaults.string(forKey: Key.resultFontDesign)
+                    .flatMap(ResultFontDesign.init(rawValue:)) ?? fallback.fontDesign,
+                textSize: defaults.string(forKey: Key.resultTextSize)
+                    .flatMap(ResultTextSize.init(rawValue:)) ?? fallback.textSize,
+                lineSpacing: defaults.string(forKey: Key.resultLineSpacing)
+                    .flatMap(ResultLineSpacing.init(rawValue:)) ?? fallback.lineSpacing
+            )
+        }
+        set {
+            defaults.set(newValue.fontDesign.rawValue, forKey: Key.resultFontDesign)
+            defaults.set(newValue.textSize.rawValue, forKey: Key.resultTextSize)
+            defaults.set(newValue.lineSpacing.rawValue, forKey: Key.resultLineSpacing)
+        }
+    }
 
     var diagnosticMode: Bool { runtimeOptions.diagnosticMode }
 

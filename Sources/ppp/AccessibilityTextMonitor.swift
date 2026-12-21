@@ -264,6 +264,15 @@ final class AccessibilityTextMonitor {
             return
         }
 
+        // Clicking or dragging ppp's own popup can focus its selectable text.
+        // That is not a change to the user's selection in the observed app, so
+        // it must neither clear nor replace the current review.
+        var focusedPID: pid_t = 0
+        if AXUIElementGetPid(element, &focusedPID) == .success,
+           focusedPID == ProcessInfo.processInfo.processIdentifier {
+            return
+        }
+
         guard let text = selectedString(of: element),
               !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         else {

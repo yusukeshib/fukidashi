@@ -19,7 +19,7 @@ enum AIProvider: String, CaseIterable, Codable, Hashable {
     var defaultModel: String {
         switch self {
         case .anthropic:
-            return "claude-haiku-4-5-20251001"
+            return "claude-haiku-5-5"
         case .openAI:
             return "gpt-5.6-luna"
         case .openRouter:

@@ -46,10 +46,7 @@
 "Grammar correction" = "Grammar correction";
 "Translate to Spanish" = "Translate to Spanish";
 
-"Copy result" = "Copy result";
 "Reviewing selection…" = "Reviewing selection…";
-"Copy the result" = "Copy the result";
-"Copied" = "Copied";
 "Run" = "Run";
 "Run %@" = "Run %@";
 
@@ -79,3 +76,17 @@
 "OpenRouter is connected. You can close this window." = "OpenRouter is connected. You can close this window.";
 "OpenRouter authorization was not completed. You can close this window." = "OpenRouter authorization was not completed. You can close this window.";
 "Invalid callback request." = "Invalid callback request.";
+"Appearance" = "Appearance";
+"Text style of the result popup. Changes apply to the next result." = "Text style of the result popup. Changes apply to the next result.";
+"Font" = "Font";
+"Text size" = "Text size";
+"Line height" = "Line height";
+"Sans-serif" = "Sans-serif";
+"Serif" = "Serif";
+"Small" = "Small";
+"Medium" = "Medium";
+"Large" = "Large";
+"Extra Large" = "Extra Large";
+"Compact" = "Compact";
+"Normal" = "Normal";
+"Relaxed" = "Relaxed";
