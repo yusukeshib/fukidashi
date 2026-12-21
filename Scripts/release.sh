@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Build a Developer ID-signed, notarized, and stapled ppp.dmg.
+# Build a Developer ID-signed, notarized, and stapled Fukidashi.dmg.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-APP="ppp.app"
-DMG="ppp.dmg"
+APP="Fukidashi.app"
+DMG="Fukidashi.dmg"
 NOTARY_PROFILE="${NOTARY_PROFILE:-ppp-notary}"
 
 SIGN_IDENTITY="${SIGN_IDENTITY:-$(security find-identity -v -p codesigning \
@@ -24,7 +24,7 @@ echo "▸ Signing identity: $SIGN_IDENTITY"
 make bundle \
   SIGN_IDENTITY="$SIGN_IDENTITY" \
   BUNDLE_IDENTIFIER="dev.yusukeshib.ppp" \
-  BUNDLE_NAME="ppp" \
+  BUNDLE_NAME="Fukidashi" \
   CODESIGN_FLAGS="--options runtime --timestamp"
 
 printf '▸ Verifying signature…\n'
@@ -32,7 +32,7 @@ codesign --verify --strict --verbose=2 "$APP"
 
 printf '▸ Building %s…\n' "$DMG"
 rm -f "$DMG"
-hdiutil create -volname ppp -srcfolder "$APP" -ov -format UDZO "$DMG" >/dev/null
+hdiutil create -volname Fukidashi -srcfolder "$APP" -ov -format UDZO "$DMG" >/dev/null
 
 codesign --force --sign "$SIGN_IDENTITY" --timestamp "$DMG"
 

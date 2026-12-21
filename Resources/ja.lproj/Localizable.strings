@@ -11,11 +11,11 @@
 "Accessibility Access: Granted" = "アクセシビリティアクセス：許可済み";
 "Grant Accessibility Access…" = "アクセシビリティアクセスを許可…";
 
-"ppp Settings" = "pppの設定";
+"Fukidashi Settings" = "Fukidashiの設定";
 "General" = "一般";
 "Prompts" = "プロンプト";
 "System Prompt" = "システムプロンプト";
-"Select text in any app, then click the ppp button nearby to review it." = "任意のアプリでテキストを選択し、近くに表示されるpppボタンをクリックして確認します。";
+"Select text in any app, then click the Fukidashi button nearby to review it." = "任意のアプリでテキストを選択し、近くに表示されるFukidashiボタンをクリックして確認します。";
 "Sign in with OpenRouter" = "OpenRouterでサインイン";
 "API key" = "APIキー";
 "Thinking level (empty to omit)" = "思考レベル（省略する場合は空欄）";
@@ -31,9 +31,9 @@
 "Connect" = "接続";
 "Could not sign in with OpenRouter" = "OpenRouterにサインインできませんでした";
 "Model ID cannot be empty." = "モデルIDは空にできません。";
-"Could not update ppp settings" = "pppの設定を更新できませんでした";
+"Could not update Fukidashi settings" = "Fukidashiの設定を更新できませんでした";
 
-"Create prompts, drag to reorder them, and select the active one from the ppp menu." = "プロンプトを作成し、ドラッグして並べ替え、pppメニューから使用するプロンプトを選択できます。";
+"Create prompts, drag to reorder them, and select the active one from the Fukidashi menu." = "プロンプトを作成し、ドラッグして並べ替え、Fukidashiメニューから使用するプロンプトを選択できます。";
 "Add Prompt" = "プロンプトを追加";
 "Delete Prompt" = "プロンプトを削除";
 "PROMPTS" = "プロンプト";
@@ -52,8 +52,8 @@
 
 "Captured from %@" = "%@から取得";
 "Captured text" = "取得したテキスト";
-"Open ppp Settings and add a %@ API key." = "pppの設定を開き、%@のAPIキーを追加してください。";
-"ppp Error" = "pppエラー";
+"Open Fukidashi Settings and add a %@ API key." = "Fukidashiの設定を開き、%@のAPIキーを追加してください。";
+"Fukidashi Error" = "Fukidashiエラー";
 "%@ returned an invalid response." = "%@から無効な応答が返されました。";
 "%@ error %ld: %@" = "%@エラー %ld：%@";
 "%@ returned no text." = "%@からテキストが返されませんでした。";

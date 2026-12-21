@@ -11,11 +11,11 @@
 "Accessibility Access: Granted" = "Accessibility Access: Granted";
 "Grant Accessibility Access…" = "Grant Accessibility Access…";
 
-"ppp Settings" = "ppp Settings";
+"Fukidashi Settings" = "Fukidashi Settings";
 "General" = "General";
 "Prompts" = "Prompts";
 "System Prompt" = "System Prompt";
-"Select text in any app, then click the ppp button nearby to review it." = "Select text in any app, then click the ppp button nearby to review it.";
+"Select text in any app, then click the Fukidashi button nearby to review it." = "Select text in any app, then click the Fukidashi button nearby to review it.";
 "Sign in with OpenRouter" = "Sign in with OpenRouter";
 "API key" = "API key";
 "Thinking level (empty to omit)" = "Thinking level (empty to omit)";
@@ -31,9 +31,9 @@
 "Connect" = "Connect";
 "Could not sign in with OpenRouter" = "Could not sign in with OpenRouter";
 "Model ID cannot be empty." = "Model ID cannot be empty.";
-"Could not update ppp settings" = "Could not update ppp settings";
+"Could not update Fukidashi settings" = "Could not update Fukidashi settings";
 
-"Create prompts, drag to reorder them, and select the active one from the ppp menu." = "Create prompts, drag to reorder them, and select the active one from the ppp menu.";
+"Create prompts, drag to reorder them, and select the active one from the Fukidashi menu." = "Create prompts, drag to reorder them, and select the active one from the Fukidashi menu.";
 "Add Prompt" = "Add Prompt";
 "Delete Prompt" = "Delete Prompt";
 "PROMPTS" = "PROMPTS";
@@ -52,8 +52,8 @@
 
 "Captured from %@" = "Captured from %@";
 "Captured text" = "Captured text";
-"Open ppp Settings and add a %@ API key." = "Open ppp Settings and add a %@ API key.";
-"ppp Error" = "ppp Error";
+"Open Fukidashi Settings and add a %@ API key." = "Open Fukidashi Settings and add a %@ API key.";
+"Fukidashi Error" = "Fukidashi Error";
 "%@ returned an invalid response." = "%@ returned an invalid response.";
 "%@ error %ld: %@" = "%@ error %ld: %@";
 "%@ returned no text." = "%@ returned no text.";

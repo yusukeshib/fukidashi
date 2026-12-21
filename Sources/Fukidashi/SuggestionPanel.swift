@@ -8,7 +8,7 @@ private final class FlippedStackView: NSStackView {
 final class SuggestionPanel: NSPanel {
     var onPromptSelection: ((UUID) -> Void)?
 
-    private let headingLabel = NSTextField(labelWithString: "ppp")
+    private let headingLabel = NSTextField(labelWithString: "Fukidashi")
     private let promptPopUp = PromptPopUpButton()
     private let feedbackLabel = NSTextField(wrappingLabelWithString: "")
     private let suggestionLabel = NSTextField(wrappingLabelWithString: "")
@@ -170,7 +170,7 @@ final class SuggestionPanel: NSPanel {
     func showStreaming(
         _ partial: PartialReview,
         near accessibilityRect: CGRect?,
-        heading: String = "ppp"
+        heading: String = "Fukidashi"
     ) {
         showHeader(heading, usesPromptPicker: true)
         let feedback = partial.feedback.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -190,7 +190,7 @@ final class SuggestionPanel: NSPanel {
     func show(
         result: ReviewResult,
         near accessibilityRect: CGRect?,
-        heading: String = "ppp",
+        heading: String = "Fukidashi",
         preservingScroll: Bool = false,
         usesPromptPicker: Bool = true,
         placedAt topLeft: NSPoint? = nil
@@ -209,7 +209,7 @@ final class SuggestionPanel: NSPanel {
         present(near: accessibilityRect, resetScroll: !preservingScroll)
     }
 
-    func showLoading(near accessibilityRect: CGRect?, heading: String = "ppp") {
+    func showLoading(near accessibilityRect: CGRect?, heading: String = "Fukidashi") {
         showHeader(heading, usesPromptPicker: true)
         feedbackLabel.isHidden = true
         suggestionLabel.isHidden = true

@@ -47,7 +47,7 @@ final class PromptSettingsViewController: NSViewController, NSTableViewDataSourc
     private func buildUI(in content: NSView) {
         let subtitle = NSTextField(
             wrappingLabelWithString: L10n.string(
-                "Create prompts, drag to reorder them, and select the active one from the ppp menu."
+                "Create prompts, drag to reorder them, and select the active one from the Fukidashi menu."
             )
         )
         subtitle.textColor = .secondaryLabelColor

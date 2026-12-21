@@ -46,7 +46,7 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate, NSTe
             backing: .buffered,
             defer: false
         )
-        window.title = L10n.string("ppp Settings")
+        window.title = L10n.string("Fukidashi Settings")
         window.isReleasedWhenClosed = false
         window.center()
         super.init(window: window)
@@ -117,7 +117,7 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate, NSTe
 
         let subtitle = NSTextField(
             wrappingLabelWithString: L10n.string(
-                "Select text in any app, then click the ppp button nearby to review it."
+                "Select text in any app, then click the Fukidashi button nearby to review it."
             )
         )
         subtitle.textColor = .secondaryLabelColor
@@ -487,7 +487,7 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate, NSTe
     }
 
     private func showAlert(
-        title: String = L10n.string("Could not update ppp settings"),
+        title: String = L10n.string("Could not update Fukidashi settings"),
         message: String
     ) {
         let alert = NSAlert()

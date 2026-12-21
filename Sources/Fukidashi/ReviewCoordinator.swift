@@ -228,7 +228,7 @@ final class ReviewCoordinator {
             panel.show(
                 result: ReviewResult(
                     feedback: L10n.format(
-                        "Open ppp Settings and add a %@ API key.",
+                        "Open Fukidashi Settings and add a %@ API key.",
                         provider.displayName
                     ),
                     suggestion: ""
@@ -333,7 +333,7 @@ final class ReviewCoordinator {
                     suggestion: ""
                 ),
                 near: capture.caretBounds,
-                heading: L10n.string("ppp Error"),
+                heading: L10n.string("Fukidashi Error"),
                 usesPromptPicker: false
             )
         }
